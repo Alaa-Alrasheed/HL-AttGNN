@@ -4,7 +4,7 @@ This repository contains the official implementation of **HL-AttGNN** and its va
 
 > **"HL-AttGNN: Attention-Enhanced Hierarchical Layer Graph Neural Networks for Link Prediction"**  
 > Alaa Alrasheed, Hafsa Alzubaidi, Ayad Turky — *November 2025*  
-> [Paper (coming soon)]()
+> [Insha Allah the paper will be published]()
 
 ---
 
@@ -48,18 +48,6 @@ numpy>=1.24.0
 scikit-learn>=1.2.2
 ```
 
----
-
-## Project Structure
-
-```
-HL-AttGNN/
-├── main.py           # Training and evaluation entry point
-├── models.py         # HLMPNN, HLAttention, HLGT, LinkPredictor
-├── utils.py          # Data splits, training loops, evaluation, logging
-├── requirements.txt
-└── logs/             # Auto-generated JSON result files
-```
 
 ---
 
@@ -187,24 +175,6 @@ python main.py --dataset Computers --model GT --layers 6 --hidden_channels 512 \
   --mlp_layers 2 --mlp_hidden 256
 ```
 
----
-
-## Beta Aggregation Modes
-
-All models support three hierarchical aggregation strategies via `--beta_mode`:
-
-| Mode | Description |
-|---|---|
-| `learnable` *(default)* | $\beta_k$ are trained parameters, normalized via softmax |
-| `uniform` | Equal weight assigned to all layers |
-| `exponential` | Exponentially decaying weights: $\beta_k = 0.5^k$ |
-
-Example ablation:
-
-```bash
-python main.py --dataset Cora --model Attn --beta_mode uniform --layers 6 --runs 3
-python main.py --dataset Cora --model MPNN --beta_mode exponential --layers 6 --runs 3
-```
 
 ---
 
@@ -230,13 +200,12 @@ python main.py --dataset Cora --model MPNN --beta_mode exponential --layers 6 --
 | `--batch_size` | `4096` | Mini-batch size (Amazon only) |
 | `--num_neighbors` | `20 10` | Neighbor samples per layer (Amazon only) |
 | `--neg_sampling_ratio` | `1.0` | Negative edge sampling ratio (Amazon only) |
-| `--beta_mode` | `learnable` | Aggregation weight mode: `learnable`, `uniform`, `exponential` |
 
 ---
 
 ## Results
 
-Performance on benchmark datasets. Hits@100 is reported for citation networks; AUC is reported for Amazon datasets.
+Performance on benchmark datasets. Hits@100 is reported for Planetoid datasets; AUC is reported for Amazon datasets.
 
 | Method | Cora Hits@100 | Citeseer Hits@100 | Pubmed Hits@100 | Photo AUC | Computers AUC |
 |--------|:---:|:---:|:---:|:---:|:---:|
@@ -263,18 +232,6 @@ logs/Cora_Attn_learnable_K8_20251101-143022.json
 ```
 
 ---
-
-## Citation
-
-If you find this work useful in your research, please consider citing our paper:
-
-```bibtex
-@article{alrasheed2025hlattgnn,
-  title     = {HL-AttGNN: Attention-Enhanced Hierarchical Layer Graph Neural Networks for Link Prediction},
-  author    = {Alrasheed, Alaa and Alzubaidi, Hafsa and Turky, Ayad},
-  year      = {2025}
-}
-```
 
 ---
 
