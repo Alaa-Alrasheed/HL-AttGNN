@@ -1,12 +1,6 @@
 # HL-AttGNN: Attention-Enhanced Hierarchical Layer Graph Neural Networks for Link Prediction
 
-This repository contains the official implementation of **HL-AttGNN** and its variants (HL-MPNN, HL-Graph Transformer), as presented in the paper:
-
-> **"HL-AttGNN: Attention-Enhanced Hierarchical Layer Graph Neural Networks for Link Prediction"**  
-> Alaa Alrasheed, Hafsa Alzubaidi, Ayad Turky — *November 2025*  
-> [Insha Allah the paper will be published]()
-
----
+This repository contains the official implementation of **HL-AttGNN** and its variants (HL-MPNN, HL-Graph Transformer), as presented in the paper (Insha Allah the paper will be published)
 
 ## Overview
 
@@ -20,9 +14,8 @@ where the weights $\beta_k$ are normalized via softmax, allowing the model to ad
 
 All variants share the same hierarchical aggregation mechanism and MLP-based link prediction head, differing only in their propagation operator — enabling a controlled and fair comparison of expressive graph architectures under a unified framework.
 
-![Framework Overview](framework.png)
+![Framework Overview](hl_gnn_variants.png)
 
-For full details, please refer to the [paper]().
 
 ---
 
@@ -31,7 +24,7 @@ For full details, please refer to the [paper]().
 Clone the repository and install the required dependencies:
 
 ```bash
-git clone https://github.com/<your-username>/HL-AttGNN.git
+git clone https://github.com/Alaa-Alrasheed/HL-AttGNN.git
 cd HL-AttGNN
 pip install -r requirements.txt
 ```
