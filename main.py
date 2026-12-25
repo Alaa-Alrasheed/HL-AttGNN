@@ -192,34 +192,49 @@ if __name__ == "__main__":
         best_val_auc = 0.0
         best_test_auc = 0.0
         best_test_hits = None
+        best_val_hits = None
+        best_epoch = None
+        epoch_times = []  # efficiency logging for Reviewer 1.5 / Reviewer 2 W3
+        if device.type == 'cuda':
+            torch.cuda.reset_peak_memory_stats()
 
         for epoch in range(1, args.epochs + 1):
             start_t = time.time()
 
             if is_planetoid:
                 loss = train_full_batch(model, predictor, data_orig, split_edge, optimizer, device, model_name=args.model)
-                val_res = evaluate_planetoid(model, predictor, data_orig, split_edge, device, model_name=args.model)
-                test_res = val_res
+                epoch_times.append(time.time() - start_t)  # training time only
+                # FIX (Reviewer 2, W4): the best epoch is now chosen on the VALIDATION split.
+                # Previously test_res = val_res and both came from the test split.
+                val_res = evaluate_planetoid(model, predictor, data_orig, split_edge, device,
+                                             model_name=args.model, split='valid')
+                test_res = evaluate_planetoid(model, predictor, data_orig, split_edge, device,
+                                              model_name=args.model, split='test')
 
-                if best_test_hits is None or test_res['Hits@100'] > best_test_hits:
-                    best_test_hits = test_res['Hits@100']
+                if best_val_hits is None or val_res['Hits@100'] > best_val_hits:
+                    best_val_hits = val_res['Hits@100']
+                    best_val_auc = val_res['AUC']
+                    best_test_hits = test_res['Hits@100']  # test score AT the best-validation epoch
                     best_test_auc = test_res['AUC']
-                    best_val_auc = test_res['AUC']
+                    best_epoch = epoch
 
-                # NEW: Append Hits@100 to history
-                run_history.append(test_res['Hits@100'])
+                run_history.append({'epoch': epoch, 'val_hits': val_res['Hits@100'],
+                                    'test_hits': test_res['Hits@100'],
+                                    'val_auc': val_res['AUC'], 'test_auc': test_res['AUC']})
 
                 print(f"Epoch {epoch:03d} | Loss: {loss:.4f} | "
-                      f"Test AUC: {test_res['AUC']:.4f} | Hits@100: {test_res['Hits@100']:.4f} | "
-                      f"Time: {(time.time() - start_t):.2f}s")
+                      f"Val Hits@100: {val_res['Hits@100']:.4f} | Test Hits@100: {test_res['Hits@100']:.4f} | "
+                      f"Test AUC: {test_res['AUC']:.4f} | Time: {(time.time() - start_t):.2f}s")
             else:
                 loss = train_mini_batch(model, predictor, train_loader, optimizer, device, scaler)
+                epoch_times.append(time.time() - start_t)  # training time only
                 val_res = evaluate_mini_batch(model, predictor, val_loader_pos, val_loader_neg, device)
                 test_res = evaluate_mini_batch(model, predictor, test_loader_pos, test_loader_neg, device)
 
                 if val_res['AUC'] > best_val_auc:
                     best_val_auc = val_res['AUC']
                     best_test_auc = test_res['AUC']
+                    best_epoch = epoch
 
                 # NEW: Append AUC to history
                 run_history.append(test_res['AUC'])
@@ -228,8 +243,22 @@ if __name__ == "__main__":
                       f"Val AUC: {val_res['AUC']:.4f} | Test AUC: {test_res['AUC']:.4f} | "
                       f"Time: {(time.time() - start_t):.2f}s")
 
+        efficiency = {
+            'seed': 42 + run,
+            'best_epoch': best_epoch,
+            'best_val_hits': best_val_hits,
+            'params_encoder': count_parameters(model),
+            'params_total': count_parameters(model) + count_parameters(predictor),
+            'mean_train_epoch_s': float(np.mean(epoch_times)),
+            'run_time_s': time.time() - run_start_time,
+            'peak_gpu_mem_mb': (torch.cuda.max_memory_allocated() / 2**20) if device.type == 'cuda' else None,
+            'device': torch.cuda.get_device_name(0) if device.type == 'cuda' else 'cpu',
+        }
+        print(f"Run {run + 1} | Efficiency: {efficiency}")
+
         if is_planetoid:
-            print(f"Run {run + 1} | Best Test Hits@100: {best_test_hits:.4f} | Time: {(time.time() - run_start_time):.2f}s")
+            print(f"Run {run + 1} | Best epoch (by val): {best_epoch} | Val Hits@100: {best_val_hits:.4f} | "
+                  f"Test Hits@100: {best_test_hits:.4f} | Time: {(time.time() - run_start_time):.2f}s")
         else:
             print(f"Run {run + 1} | Best Test AUC: {best_test_auc:.4f} | Time: {(time.time() - run_start_time):.2f}s")
 
@@ -250,7 +279,8 @@ if __name__ == "__main__":
             best_test=best_test_auc,
             best_hits=best_test_hits,
             beta_weights=run_betas,
-            epoch_data=run_history
+            epoch_data=run_history,
+            efficiency=efficiency
         )
 
     logger.summary()

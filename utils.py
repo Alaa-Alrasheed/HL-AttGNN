@@ -30,15 +30,18 @@ class ResultsLogger:
         self.run_metrics = []  # List of (best_val_auc, best_test_auc, best_test_hits)
         self.run_betas = []
         self.run_histories = [] # <--- NEW: Stores per-epoch metrics for every run
+        self.run_efficiency = []  # per-seed best epoch, params, epoch time, peak GPU memory
         self.start_time = time.time()
 
-    def finish_run(self, best_val, best_test, best_hits=None, beta_weights=None, epoch_data=None):
+    def finish_run(self, best_val, best_test, best_hits=None, beta_weights=None, epoch_data=None, efficiency=None):
         """Called at the end of a seed run"""
         self.run_metrics.append((best_val, best_test, best_hits))
         if beta_weights is not None:
             self.run_betas.append(beta_weights)
         if epoch_data is not None:
             self.run_histories.append(epoch_data) # <--- NEW: Save history
+        if efficiency is not None:
+            self.run_efficiency.append(efficiency)
 
     def summary(self):
         if len(self.run_metrics) == 0:
@@ -87,7 +90,8 @@ class ResultsLogger:
                 "test_mean": test_mean,
                 "test_std": test_std,
                 "hits_mean": hits_mean,
-                "raw_runs": self.run_metrics,
+                "raw_runs": self.run_metrics,  # per seed: (best_val_auc, test_auc, test_hits@100)
+                "efficiency": self.run_efficiency,
                 "beta_weights": avg_beta,
                 "epoch_history": self.run_histories # <--- NEW: Saved to JSON
             },
